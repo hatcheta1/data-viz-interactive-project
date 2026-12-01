@@ -1,0 +1,207 @@
+import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+
+const DATA_URL = "mock_data/neighborhood_outcomes_long_mock.csv";
+
+const W = 900, H = 520, R = 5, GAP = 2, COLS = 10, TOP = 80, BOTTOM = 50;
+const STEP = 2 * R + GAP;
+const N_DOTS = 100;
+const PW = W / 2; // width of each neighborhood panel
+const START_COLOR = "#999", YES_COLOR = "darkorange", NO_COLOR = "steelblue", NA_COLOR = "#ddd";
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// const MOVE_MS = 700;    // how long each dot takes to travel
+// const STAGGER_MS = 6;   // gap between one dot leaving and the next
+const DURATION_MS = 1200
+
+const PANELS = [
+    { key: "a", x: 0 },
+    { key: "b", x: PW },
+];
+
+const STACKS = [
+    { key: "yes", x: PW * 1 / 4, color: YES_COLOR },
+    { key: "no",  x: PW * 3 / 4, color: NO_COLOR },
+];
+
+const OUTCOMES = [
+    { key: "jail",      label: "Incarcerated (single-day snapshot)", yes: "Incarcerated",   no: "Not incarcerated" },
+    { key: "married",   label: "Married",                            yes: "Married",        no: "Not married" },
+    { key: "working",   label: "Working",                            yes: "Working",        no: "Not working" },
+    { key: "kfr_top20", label: "Top 20% household income",           yes: "Top 20% income", no: "Below top 20%" },
+];
+const RACES = [
+    { value: "white", label: "White" },
+    { value: "black", label: "Black" },
+    { value: "hisp",  label: "Hispanic" },
+];
+const GENDERS = [
+    { value: "pooled", label: "All genders" },
+    { value: "male",   label: "Male" },
+    { value: "female", label: "Female" },
+];
+const PCTILES = [
+    { value: 25, label: "Lower income (25th percentile)" },
+    { value: 75, label: "Higher income (75th percentile)" },
+];
+
+const state = {
+    a: "Englewood", b: "Hyde Park",
+    outcome: "jail", race: "black", gender: "pooled", pctile: 25,
+    showing: false,
+};
+
+function findNeighborhoodRow(data, neighborhood) {
+    return data.find(d =>
+    d.community_area === neighborhood &&
+    d.outcome === state.outcome &&
+    d.race === state.race &&
+    d.gender === state.gender &&
+    d.parent_pctile === state.pctile
+    );
+}
+
+function buildDots(panel, row) {
+    const dots = d3.range(N_DOTS).map(i => ({
+    id: `${panel.key}-${i}`,
+    i,
+    group: row == null ? "na" : (i < row.dots_per_100 ? "yes" : "no"),
+    // start: a 10 x 10 block near the top of the panel
+    sx: panel.x + PW / 2 + ((i % COLS) - (COLS - 1) / 2) * STEP,
+    sy: TOP + R + Math.floor(i / COLS) * STEP,
+    }));
+
+    for (const s of STACKS) {
+        dots.filter(d => d.group === s.key)
+            .reverse()
+            .forEach((d, i) => {
+            d.tx = panel.x + s.x + ((i % COLS) - (COLS - 1) / 2) * STEP;
+            d.ty = H - BOTTOM - R - Math.floor(i / COLS) * STEP;
+            d.tcolor = s.color;
+            });
+        }
+        return dots;
+}
+
+const moved = d => state.showing && d.group !== "na";
+const dotX = d => moved(d) ? d.tx : d.sx;
+const dotY = d => moved(d) ? d.ty : d.sy;
+const dotColor = d =>
+d.group === "na" ? NA_COLOR : (moved(d) ? d.tcolor : START_COLOR);
+
+// drawing
+function draw(data) {
+const svg = d3.select("#comparison_chart");
+const outcome = OUTCOMES.find(o => o.key === state.outcome);
+
+const panels = PANELS.map(p => ({ panel: p, neighborhood: state[p.key], row: findNeighborhoodRow(data, state[p.key]) }));
+const dots = panels.flatMap(d => buildDots(d.panel, d.row));
+
+// dot transition
+const circles = svg.select("g.dots").selectAll("circle.dot")
+    .data(dots, d => d.id)
+    .join(enter => enter.append("circle")
+        .attr("class", "dot")
+        .attr("r", R)
+        .attr("cx", dotX)
+        .attr("cy", dotY)
+        .attr("fill", dotColor));
+
+circles.transition()
+    .duration(REDUCED_MOTION ? 0 : DURATION_MS)
+    .attr("cx", dotX)
+    .attr("cy", dotY)
+    .attr("fill", dotColor);
+
+// neighborhood names
+svg.selectAll("text.title").data(panels).join("text")
+    .attr("class", "title")
+    .attr("x", d => d.panel.x + PW / 2).attr("y", 26)
+    .text(d => d.neighborhood);
+svg.selectAll("text.subtitle").data(panels).join("text")
+    .attr("class", "subtitle")
+    .attr("x", d => d.panel.x + PW / 2).attr("y", 46)
+    .text(d => d.row ? `${d3.format(",")(d.row.n_kids)} children in this group` : "");
+
+// labels for dot stacks
+const stackLabels = panels
+    .filter(d => d.row)
+    .flatMap(d => STACKS.map(s => ({
+        x: d.panel.x + s.x,
+        label: outcome[s.key],
+        count: s.key === "yes" ? d.row.dots_per_100 : N_DOTS - d.row.dots_per_100,
+    })));
+svg.selectAll("text.label").data(stackLabels).join("text")
+    .attr("class", "label")
+    .attr("x", d => d.x).attr("y", H - 24)
+    .attr("opacity", state.showing ? 1 : 0)
+    .text(d => d.label);
+svg.selectAll("text.count").data(stackLabels).join("text")
+    .attr("class", "count")
+    .attr("x", d => d.x).attr("y", H - 8)
+    .attr("opacity", state.showing ? 1 : 0)
+    .text(d => `${d.count} of ${N_DOTS}`);
+
+// groups with too few children have no estimate
+svg.selectAll("text.note").data(panels.filter(d => !d.row)).join("text")
+    .attr("class", "note")
+    .attr("x", d => d.panel.x + PW / 2).attr("y", TOP + 10 * STEP + 40)
+    .text("No data: too few children in this group");
+}
+
+// page setup
+d3.csv(DATA_URL, d3.autoType).then(data => {
+    const neighborhoods = [...new Set(data.map(d => d.community_area))].sort(d3.ascending);
+    if (!neighborhoods.includes(state.a)) state.a = neighborhoods[0];
+    if (!neighborhoods.includes(state.b)) state.b = neighborhoods[1] ?? neighborhoods[0];
+    const neighborhoodOptions = neighborhoods.map(h => ({ value: h, label: h }));
+
+    const container = d3.select("#neighborhood_comparison");
+    const controls = container.append("div").attr("class", "controls");
+
+    const CONTROLS = [
+        { key: "a",       text: "Neighborhood A", options: neighborhoodOptions },
+        { key: "b",       text: "Neighborhood B", options: neighborhoodOptions },
+        { key: "outcome", text: "Outcome",        options: OUTCOMES.map(o => ({ value: o.key, label: o.label })) },
+        { key: "race",    text: "Race",           options: RACES },
+        { key: "gender",  text: "Gender",         options: GENDERS },
+        { key: "pctile",  text: "Parents' income", options: PCTILES },
+        ];
+
+    for (const c of CONTROLS) {
+        const label = controls.append("label").text(c.text);
+        label.append("select")
+        .attr("id", `select-${c.key}`)
+        .on("change", e => {
+            state[c.key] = c.key === "pctile" ? +e.target.value : e.target.value;
+            draw(data);
+        })
+        .selectAll("option").data(c.options).join("option")
+            .attr("value", d => d.value)
+            .text(d => d.label);
+        label.select("select").property("value", state[c.key]);
+    }
+
+    controls.append("button")
+        .attr("id", "comparison_toggle")
+        .text("Show outcomes")
+        .on("click", () => {
+        state.showing = !state.showing;
+        d3.select("#comparison_toggle").text(state.showing ? "Reset" : "Show outcomes");
+        draw(data);
+    });
+
+    const svg = container.append("svg")
+        .attr("id", "comparison_chart")
+        .attr("width", W)
+        .attr("height", H)
+        .attr("viewBox", `0 0 ${W} ${H}`);
+
+    svg.append("line")
+        .attr("class", "divider")
+        .attr("x1", W / 2)
+        .attr("x2", W / 2)
+        .attr("y1", 10)
+        .attr("y2", H - 10);
+
+    svg.append("g").attr("class", "dots");
+    draw(data);
+});
