@@ -18,7 +18,7 @@ Alternatively, I could display the outcomes on a map of Chicago. However, the or
 
 ## Mockup
 
-![alt text](../images/proposal_mockup.jpeg)
+![Hand-drawn interactive project mockup](../images/proposal_mockup.jpeg)
 
 ## Data Sources
 
