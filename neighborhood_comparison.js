@@ -1,6 +1,13 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
-const DATA_URL = "mock_data/neighborhood_outcomes_long_mock.csv";
+const DATA_URL = "data/opportunity_atlas_outcomes_by_community_area.csv";
+
+// neighborhood names in the data are all uppercase
+const NAME_FIXES = { "Mckinley Park": "McKinley Park", "Ohare": "O'Hare" };
+const cleanName = s => {
+    const name = s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+    return NAME_FIXES[name] ?? name;
+};
 
 const W = 900, H = 520, R = 5, GAP = 2, COLS = 10, TOP = 80, BOTTOM = 50;
 const STEP = 2 * R + GAP;
@@ -8,8 +15,6 @@ const N_DOTS = 100;
 const PW = W / 2; // width of each neighborhood panel
 const START_COLOR = "#999", YES_COLOR = "darkorange", NO_COLOR = "steelblue", NA_COLOR = "#ddd";
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// const MOVE_MS = 700;    // how long each dot takes to travel
-// const STAGGER_MS = 6;   // gap between one dot leaving and the next
 const DURATION_MS = 1200
 
 const PANELS = [
@@ -29,6 +34,7 @@ const OUTCOMES = [
     { key: "kfr_top20", label: "Top 20% household income",           yes: "Top 20% income", no: "Below top 20%" },
 ];
 const RACES = [
+    {value: "pooled", label: "All races"},
     { value: "white", label: "White" },
     { value: "black", label: "Black" },
     { value: "hisp",  label: "Hispanic" },
@@ -50,13 +56,13 @@ const state = {
 };
 
 function findNeighborhoodRow(data, neighborhood) {
-    return data.find(d =>
-    d.community_area === neighborhood &&
-    d.outcome === state.outcome &&
-    d.race === state.race &&
-    d.gender === state.gender &&
-    d.parent_pctile === state.pctile
-    );
+    // one row per neighborhood; the rate is in the column for the chosen outcome, race and gender
+    const area = data.find(d => d.community === neighborhood);
+    const rate = area?.[`${state.outcome}_${state.race}_${state.gender}_mean`];
+    if (rate == null) return undefined;
+    // the estimates can fall below 0, so keep them in range
+    const value = Math.max(0, Math.min(1, rate));
+    return { value, dots_per_100: Math.round(value * 100) };
 }
 
 function buildDots(panel, row) {
@@ -119,7 +125,7 @@ svg.selectAll("text.title").data(panels).join("text")
 svg.selectAll("text.subtitle").data(panels).join("text")
     .attr("class", "subtitle")
     .attr("x", d => d.panel.x + PW / 2).attr("y", 46)
-    .text(d => d.row ? `${d3.format(",")(d.row.n_kids)} children in this group` : "");
+    .text(d => d.row ? `${d3.format(".1%")(d.row.value)} ${outcome.yes.toLowerCase()}` : "");
 
 // labels for dot stacks
 const stackLabels = panels
@@ -149,7 +155,8 @@ svg.selectAll("text.note").data(panels.filter(d => !d.row)).join("text")
 
 // page setup
 d3.csv(DATA_URL, d3.autoType).then(data => {
-    const neighborhoods = [...new Set(data.map(d => d.community_area))].sort(d3.ascending);
+    data.forEach(d => { d.community = cleanName(d.community); });
+    const neighborhoods = [...new Set(data.map(d => d.community))].sort(d3.ascending);
     if (!neighborhoods.includes(state.a)) state.a = neighborhoods[0];
     if (!neighborhoods.includes(state.b)) state.b = neighborhoods[1] ?? neighborhoods[0];
     const neighborhoodOptions = neighborhoods.map(h => ({ value: h, label: h }));
@@ -163,7 +170,6 @@ d3.csv(DATA_URL, d3.autoType).then(data => {
         { key: "outcome", text: "Outcome",        options: OUTCOMES.map(o => ({ value: o.key, label: o.label })) },
         { key: "race",    text: "Race",           options: RACES },
         { key: "gender",  text: "Gender",         options: GENDERS },
-        { key: "pctile",  text: "Parents' income", options: PCTILES },
         ];
 
     for (const c of CONTROLS) {

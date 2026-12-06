@@ -1,8 +1,11 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 
-const DATA_URL = "mock_data/neighborhood_outcomes_long_mock.csv";
+const DATA_URL = "data/opportunity_atlas_outcomes_by_community_area.csv";
 
-const OUTCOME = "jail", GENDER = "pooled", PCTILE = 25;
+const OUTCOME = "jail", GENDER = "pooled";
+
+// TODO: access actual numbers from outcomes data
+const NUM_KIDS = 500;
 
 const W = 900, H = 600, TOP = 110, BOTTOM = 50;
 // dimensions for each race cluster
@@ -24,20 +27,30 @@ const RACES = [
     { key: "hisp",  label: "Hispanic", x: W * 5 / 6, color: "#7570b3" },
 ];
 
-const state = { nighborhood: "Rogers Park", showing: false };
+const state = { neighborhood: "Rogers Park", showing: false };
 
+const NAME_FIXES = { "Mckinley Park": "McKinley Park", "Ohare": "O'Hare" };
+const cleanName = s => {
+    const name = s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+    return NAME_FIXES[name] ?? name;
+};
 
 function groupsFor(data, neighborhood) {
-    // find race data
-    const all = RACES.map(race => ({
-        race,
-        row: data.find(d =>
-        d.community_area === neighborhood &&
-        d.outcome === OUTCOME &&
-        d.race === race.key &&
-        d.gender === GENDER &&
-        d.parent_pctile === PCTILE),
-    }));
+    // one row per neighborhood, with a column for every outcome/race/gender combination
+    const area = data.find(d => d.community === neighborhood);
+    const all = RACES.map(race => {
+        const rate = area?.[`${OUTCOME}_${race.key}_${GENDER}_mean`];
+        const kids = area?.[`kid_${race.key}_${GENDER}_n`];
+        return {
+            race,
+            // the estimates can fall below 0, so keep them in range
+            row: rate == null ? undefined : {
+                value: Math.max(0, Math.min(1, rate)),
+                n_kids: kids ?? NUM_KIDS,
+                placeholder: kids == null,
+            },
+        };
+    });
     const present = all.filter(g => g.row);
     present.forEach(g => {
         g.n = g.row.n_kids;
@@ -124,15 +137,15 @@ function draw(data) {
         .attr("cx", dotX)
         .attr("cy", dotY);
 
-    // neighborhood name and sample size
+    // neighborhood labels
     svg.selectAll("text.title").data([state.neighborhood]).join("text")
         .attr("class", "title")
         .attr("x", W / 2).attr("y", 26)
         .text(d => d);
-    svg.selectAll("text.subtitle").data([total]).join("text")
-        .attr("class", "subtitle")
-        .attr("x", W / 2).attr("y", 46)
-        .text(d => d ? `${d3.format(",")(d)} children in the data` : "No data for this neighborhood");
+    // svg.selectAll("text.subtitle").data([total]).join("text")
+    //     .attr("class", "subtitle")
+    //     .attr("x", W / 2).attr("y", 46)
+    //     .text(d => d ? `${d3.format(",")(d)} children in the data` : "No data for this neighborhood");
 
     // race labels and incarceration rate
     svg.selectAll("text.group-label").data(present, g => g.race.key).join("text")
@@ -168,7 +181,8 @@ function draw(data) {
 
 // page setup
 d3.csv(DATA_URL, d3.autoType).then(data => {
-    const neighborhoods = [...new Set(data.map(d => d.community_area))].sort(d3.ascending);
+    data.forEach(d => { d.community = cleanName(d.community); });
+    const neighborhoods = [...new Set(data.map(d => d.community))].sort(d3.ascending);
     if (!neighborhoods.includes(state.neighborhood)) state.neighborhood = neighborhoods[0];
 
     const container = d3.select("#single_neighborhood");
