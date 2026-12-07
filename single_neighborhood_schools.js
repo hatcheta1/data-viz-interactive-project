@@ -195,7 +195,7 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
         .text(
             "The carceral index indicates how schools in this community area " +
             "compare with schools across Chicago. A value of X means that " +
-            "the neighborhood's schools have a higher carceral index than " +
+            "the neighborhood's schools have, on average, higher carceral index than " +
             "approximately X% of schools in Chicago."
         );
 
