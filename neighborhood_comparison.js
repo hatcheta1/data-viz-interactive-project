@@ -13,7 +13,7 @@ const W = 900, H = 520, R = 5, GAP = 2, COLS = 10, TOP = 80, BOTTOM = 50;
 const STEP = 2 * R + GAP;
 const N_DOTS = 100;
 const PW = W / 2; // width of each neighborhood panel
-const START_COLOR = "#999", YES_COLOR = "darkorange", NO_COLOR = "steelblue", NA_COLOR = "#ddd";
+const START_COLOR = "#999", YES_COLOR = "#002C8C", NO_COLOR = "#8B0000", NA_COLOR = "#ddd";
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const DURATION_MS = 1200
 
@@ -44,15 +44,11 @@ const GENDERS = [
     { value: "male",   label: "Male" },
     { value: "female", label: "Female" },
 ];
-const PCTILES = [
-    { value: 25, label: "Lower income (25th percentile)" },
-    { value: 75, label: "Higher income (75th percentile)" },
-];
 
 const state = {
-    a: "Englewood", b: "Hyde Park",
-    outcome: "jail", race: "black", gender: "pooled", pctile: 25,
-    showing: false,
+    a: "Hyde Park", b: "Englewood",
+    outcome: "jail", race: "black", gender: "pooled",
+    showing: 1,
 };
 
 function findNeighborhoodRow(data, neighborhood) {
@@ -186,14 +182,19 @@ d3.csv(DATA_URL, d3.autoType).then(data => {
         label.select("select").property("value", state[c.key]);
     }
 
-    controls.append("button")
+    // Create a separate row for the button
+    const buttonRow = container.append("div")
+        .attr("class", "button-row");
+
+    buttonRow.append("button")
         .attr("id", "comparison_toggle")
-        .text("Show outcomes")
+        .text(state.showing ? "Reset" : "Show outcomes")
         .on("click", () => {
-        state.showing = !state.showing;
-        d3.select("#comparison_toggle").text(state.showing ? "Reset" : "Show outcomes");
-        draw(data);
-    });
+            state.showing = !state.showing;
+            d3.select("#comparison_toggle")
+                .text(state.showing ? "Reset" : "Show outcomes");
+            draw(data);
+        });
 
     const svg = container.append("svg")
         .attr("id", "comparison_chart")

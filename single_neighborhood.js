@@ -19,12 +19,12 @@ const DURATION_MS = 800;
 
 // one cluster per race at the top of the page
 const RACES = [
-    { key: "white", label: "White",    x: W * 1 / 6, color: "#1b9e77" },
-    { key: "black", label: "Black",    x: W * 3 / 6, color: "#d95f02" },
-    { key: "hisp",  label: "Hispanic", x: W * 5 / 6, color: "#7570b3" },
+    { key: "white", label: "White",    x: W * 1 / 6, color: "#b57104" },
+    { key: "black", label: "Black",    x: W * 3 / 6, color: "#018b32" },
+    { key: "hisp",  label: "Hispanic", x: W * 5 / 6, color: "#002c8c" },
 ];
 
-const state = { neighborhood: "Rogers Park", showing: false };
+const state = { neighborhood: "Hyde Park", showing: false };
 
 const NAME_FIXES = { "Mckinley Park": "McKinley Park", "Ohare": "O'Hare" };
 const cleanName = s => {

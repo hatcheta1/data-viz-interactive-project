@@ -3,6 +3,7 @@ import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 // Outputs of merge_cps_crdc.py (copy them into your data/ folder)
 const AREA_URL = "data/school_output/summary_by_community_area.csv";
 const CITY_URL = "data/school_output/summary_overall.csv";
+const CARCERAL_INDEX_URL = "data/carceral_index/carceral_index_community_areas.csv"
 
 const W = 900;
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -18,7 +19,7 @@ const PANEL_H = 34, PANEL_GAP = 14, ROW_H = 36, BAR_H = 14;
 // ---- scatter layout ---------------------------------------------------------
 const SC = { H: 520, t: 24, r: 36, b: 62, l: 74 };
 
-const COLORS = { area: "#2a7f9e", others: "#9aa7b0" };
+const COLORS = { area: "#8B0000", others: "#999" };
 
 const NAME_FIXES = { "Mckinley Park": "McKinley Park", "Ohare": "O'Hare" };
 const cleanName = s => {
@@ -66,7 +67,7 @@ const PANELS = [
 
 const STATS = [{ key: "mean", label: "Mean" }, { key: "median", label: "Median" }];
 
-const state = { neighborhood: "Rogers Park", stat: "mean", x: null, y: null };
+const state = { neighborhood: "Hyde Park", stat: "mean", x: null, y: null };
 
 // ---- helpers ----------------------------------------------------------------
 const valueOf = (row, key, stat) => {
@@ -110,10 +111,17 @@ function rowDomain(row, areas, stat, areaVal, cityVal) {
 }
 
 // ---- page setup -------------------------------------------------------------
-Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType)]).then(async ([areas, cityRows]) => {
+Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.csv(CARCERAL_INDEX_URL, d3.autoType)]).then(async ([areas, cityRows, carceralRows]) => {
     areas.forEach(d => { d.community = cleanName(d.community_area); });
     const areaByName = new Map(areas.map(d => [d.community, d]));
     const cityMap = new Map(cityRows.map(d => [d.metric, d]));
+
+    carceralRows.forEach(d => {
+        d.community = cleanName(d.community_area);
+    });
+    const carceralByName = new Map(
+        carceralRows.map(d => [d.community, d])
+    )
     const areaCols = new Set(areas.columns);
     const layout = buildLayout(areaCols, cityMap);
     const metricList = layout.rows;   // metrics available for the scatterplot too
@@ -170,6 +178,93 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType)]).then
         .selectAll("option").data(STATS).join("option")
         .attr("value", d => d.key).text(d => d.label);
 
+    // ---- carceral index visualization -------------------------------------------
+
+    container.append("h3")
+        .attr("class", "carceral-title")
+        .text("Carceral Index")
+
+    container.append("p")
+        .attr("class", "carceral-subtitle")
+        .text("Carceral index across schools in this community area");
+
+    // Explanatory note
+    container.append("p")
+        .attr("id", "carceral_note")
+        .attr("class", "note")
+        .text(
+            "The carceral index indicates how schools in this community area " +
+            "compare with schools across Chicago. A value of X means that " +
+            "the neighborhood's schools have a higher carceral index than " +
+            "approximately X% of schools in Chicago."
+        );
+
+    const carceralSvg = container.append("svg")
+        .attr("id", "carceral_index")
+        .attr("role", "img")
+        .attr("aria-label", "Carceral index for the selected community area")
+        .attr("width", W)
+        .attr("height", 145)
+        .attr("viewBox", `0 0 ${W} 145`);
+
+    // Scale from 0 to 100
+    const carceralScale = d3.scaleLinear()
+        .domain([0, 100])
+        .range([0, W - 40])
+        .clamp(true);
+
+    // Neighborhood name
+    carceralSvg.append("text")
+        .attr("class", "carceral-neighborhood")
+        .attr("x", 20)
+        .attr("y", 25)
+        .attr("font-size", 13)
+        .attr("fill", "currentColor");
+
+    // Index value
+    carceralSvg.append("text")
+        .attr("class", "carceral-value")
+        .attr("x", 20)
+        .attr("y", 65)
+        .attr("font-size", 30)
+        .attr("font-weight", 700)
+        .attr("fill", "#8B0000");
+
+    // Background track
+    carceralSvg.append("rect")
+        .attr("class", "carceral-track")
+        .attr("x", 20)
+        .attr("y", 82)
+        .attr("width", W - 40)
+        .attr("height", 14)
+        .attr("rx", 3)
+        .attr("fill", "currentColor")
+        .attr("opacity", 0.12);
+
+    // Filled rectangle
+    carceralSvg.append("rect")
+        .attr("class", "carceral-bar")
+        .attr("x", 20)
+        .attr("y", 82)
+        .attr("width", 0)
+        .attr("height", 14)
+        .attr("rx", 3)
+        .attr("fill", "#8B0000");
+
+    // Scale labels
+    [0, 50, 100].forEach(tick => {
+        carceralSvg.append("text")
+            .attr("x", 20 + carceralScale(tick))
+            .attr("y", 116)
+            .attr("text-anchor", "middle")
+            .attr("font-size", 11)
+            .attr("fill", "currentColor")
+            .attr("opacity", 0.7)
+            .text(tick);
+    });
+
+    
+
     // bar panels
     const barSvg = container.append("svg")
         .attr("id", "school_bars").attr("role", "img")
@@ -211,6 +306,55 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType)]).then
 
     const dur = () => (REDUCED_MOTION ? 0 : DURATION_MS);
 
+    // ---- draw carceral index ----------------------------------------------------
+    function drawCarceralIndex() {
+
+        const area = carceralByName.get(state.neighborhood);
+
+        const value = area ? +area.carceral_index_100 : NaN;
+
+        // Handle missing data
+        if (!Number.isFinite(value)) {
+            carceralSvg.select(".carceral-neighborhood")
+                .text(state.neighborhood);
+
+            carceralSvg.select(".carceral-value")
+                .text("No data");
+
+            carceralSvg.select(".carceral-bar")
+                .transition()
+                .duration(dur())
+                .attr("width", 0);
+
+            container.select("#carceral_note")
+                .text("Carceral index data is not available for this community area.");
+
+            return;
+        }
+
+        // Update neighborhood name
+        carceralSvg.select(".carceral-neighborhood")
+            .text(state.neighborhood);
+
+        // Update index value
+        carceralSvg.select(".carceral-value")
+            .text(value.toFixed(2));
+
+        // Animate the rectangle to match the index
+        carceralSvg.select(".carceral-bar")
+            .transition()
+            .duration(dur())
+            .attr("width", carceralScale(value));
+
+        // Update explanatory note
+        container.select("#carceral_note")
+            .text(
+                `A carceral index of ${value.toFixed(2)} means that schools in ` +
+                `${state.neighborhood} have a higher carceral index than ` +
+                `approximately ${value.toFixed(2)}% of schools in Chicago.`
+            );
+    }
+
     // ---- bar panels -----------------------------------------------------------
     function drawBars() {
         const area = areaByName.get(state.neighborhood);
@@ -230,8 +374,8 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType)]).then
         // title, subtitle and legend
         barSvg.selectAll("text.title").data([state.neighborhood]).join("text")
             .attr("class", "title").attr("x", W / 2).attr("y", 24)
-            .style("text-anchor", "middle").attr("font-size", 18).attr("font-weight", 600)
-            .attr("fill", "currentColor").text(d => `Schools in ${d}`);
+            .style("text-anchor", "middle").attr("font-size", 24).attr("font-weight", 600)
+            .attr("fill", "currentColor").text(d => `Characteristics of Schools in ${d}`)
         barSvg.selectAll("text.subtitle").data([area?.n_schools ?? 0]).join("text")
             .attr("class", "subtitle").attr("x", W / 2).attr("y", 44)
             .style("text-anchor", "middle").attr("font-size", 13).attr("fill", "currentColor").attr("opacity", 0.75)
@@ -388,6 +532,6 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType)]).then
             .attr("x", d => x(d.x) + (x(d.x) > W - 160 ? -14 : 14)).attr("y", d => y(d.y) - 12);
     }
 
-    function drawAll() { drawBars(); drawScatter(); }
+    function drawAll() { drawCarceralIndex(); drawBars(); drawScatter(); }
     drawAll();
 });

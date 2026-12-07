@@ -1,7 +1,102 @@
-body { font: 14px sans-serif; margin: 20px; max-width: 1280px; }
+:root {
+  --page-width: 960px;
+  --section-pad: 24px;
+  --radius: 14px;
+  --accent: #8b0000;   /* header color; override per section below */
+  --ink: #1f2d3a;
+}
 
-/* chart text (SVG) */
-text { text-anchor: middle; }
+body {
+  font: 14px/1.4 sans-serif;
+  color: var(--ink);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  box-sizing: border-box;
+}
+
+/* h1 {
+    margin: -24px -16px 20px;
+    padding: 14px;
+    background-color: #999;
+    color: var(--ink);
+    width: 100%;
+    box-sizing: border-box;
+} */
+
+h1 {
+    position: relative;
+    isolation: isolate;
+
+    /* Pull heading to the top and remove body side padding */
+    margin: calc(-1 * var(--section-pad)) calc(-1 * var(--section-pad)) 20px;
+
+    /* Keep text on one line */
+    white-space: nowrap;
+
+    padding: 14px var(--section-pad);
+    background: transparent;
+    color: var(--ink);
+}
+
+h1::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+
+    /* Extend background across the entire viewport */
+    top: calc(-1 * var(--section-pad));
+    bottom: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+
+    background: #999;
+}
+
+/* ---- sections: rounded card with a full-bleed colored header ---- */
+section {
+  box-sizing: border-box;
+  width: 100%;                    /* every section is the same width */
+  margin: 28px 10px;
+  padding: 0 var(--section-pad) var(--section-pad);
+  overflow: hidden;               /* clips the header to the rounded corners */
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* first heading in each section becomes the colored band */
+section > :is(h1, h2, header):first-child {
+  margin: 0 calc(-1 * var(--section-pad)) 20px;   /* negative margins reach the border */
+  padding: 14px var(--section-pad);
+  background: var(--accent);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.carceral-title {
+    text-align: center;
+}
+
+.carceral-subtitle {
+    text-align: center;
+}
+
+/* ---- make charts fill the section ---- */
+section svg {
+  display: block;
+  width: 100%;                    /* overrides the fixed width="900" attribute */
+  max-width: 100%;
+  height: auto;                   /* the viewBox keeps the proportions */
+}
+
+section p.caption {
+    color: #666; font-style: italic;
+}
+
+/* ---- chart text (SVG) ---- */
+text { text-anchor: middle; }     /* your jail chart relies on this */
 text.title { font-size: 150%; font-weight: 600; }
 text.subtitle { fill: #666; }
 text.label { font-weight: 600; }
@@ -11,7 +106,16 @@ text.group-label { font-weight: 600; }
 text.group-count { fill: #666; }
 line.divider { stroke: #ddd; stroke-width: 1; }
 
-/* controls */
+/* school section: its labels are left-aligned unless the JS sets otherwise */
+#single_schools text { text-anchor: start; }
+#single_schools .axis-x text { text-anchor: middle; }
+#single_schools .axis-y text { text-anchor: end; }
+
+/* school section extras */
+#single_schools h3 { margin: 24px 0 8px; font-size: 16px; }
+#single_schools p.note { color: #666; font-style: italic; }
+
+/* ---- controls ---- */
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -30,10 +134,14 @@ line.divider { stroke: #ddd; stroke-width: 1; }
 .controls button { font: inherit; padding: 4px 8px; }
 .controls button { cursor: pointer; }
 
-.svg-output svg { display: block; max-width: 100%; height: auto; }
+.button-row {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0 20px;
+}
 
 .error { color: #b00020; max-width: 600px; }
 
-/* chart */
+/* ---- layout helpers ---- */
 .layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .layout .svg-output { flex: 1 1 560px; min-width: 0; }
