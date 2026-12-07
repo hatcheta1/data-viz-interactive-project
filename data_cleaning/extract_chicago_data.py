@@ -5,6 +5,9 @@ from pathlib import Path
 ILLINOIS = 17
 COOK_COUNTY = 31
 
+CRDC_DATA_DIR = Path("data/crdc")
+CPS = "City of Chicago SD 299"
+
 def extract_illinois_data_from_all_outcomes_data():
     """..."""
     # full CSV is too large to import into project
@@ -32,6 +35,25 @@ def extract_cook_county_data_from_covariates_data():
 
     cook_county_data.to_csv("data/cook_county_tract_covariates", index=False)
 
+def extract_cps_data_from_crdc_data(file_name):
+    """..."""
+    df = pd.read_csv(CRDC_DATA_DIR / file_name, low_memory=False)
+    df = df[df["LEA_NAME"] == CPS]
+
+    df.to_csv(CRDC_DATA_DIR / f"cps_{file_name}", index=False)
+
+
 if __name__ == "__main__":
     extract_illinois_data_from_all_outcomes_data()
     extract_cook_county_data_from_covariates_data()
+
+    crdc_file_names = [
+        "corporal_punishment.csv",
+        "expulsions.csv",
+        "justice_facilities.csv",
+        "offenses.csv",
+        "referrals_and_arrests.csv",
+        "restraints_and_seclusion.csv"
+    ]
+    for file in crdc_file_names:
+        extract_cps_data_from_crdc_data(file)

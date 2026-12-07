@@ -4,9 +4,6 @@ const DATA_URL = "data/opportunity_atlas_outcomes_by_community_area.csv";
 
 const OUTCOME = "jail", GENDER = "pooled";
 
-// TODO: access actual numbers from outcomes data
-const NUM_KIDS = 500;
-
 const W = 900, H = 600, TOP = 110, BOTTOM = 50;
 // dimensions for each race cluster
 const CLUSTER_W = 270, CLUSTER_H = 250;
@@ -43,13 +40,10 @@ function groupsFor(data, neighborhood) {
         const kids = area?.[`kid_${race.key}_${GENDER}_n`];
         return {
             race,
-            // the estimates can fall below 0, so keep them in range
-            row: rate == null ? undefined : {
-                value: Math.max(0, Math.min(1, rate)),
-                n_kids: kids ?? NUM_KIDS,
-                placeholder: kids == null,
-            },
-        };
+            // needs both a rate and a count; the rate can dip just below 0, so keep it in range
+            row: (rate == null || !kids) ? undefined
+                : { value: Math.max(0, Math.min(1, rate)), n_kids: kids },
+        }; 
     });
     const present = all.filter(g => g.row);
     present.forEach(g => {
@@ -142,10 +136,10 @@ function draw(data) {
         .attr("class", "title")
         .attr("x", W / 2).attr("y", 26)
         .text(d => d);
-    // svg.selectAll("text.subtitle").data([total]).join("text")
-    //     .attr("class", "subtitle")
-    //     .attr("x", W / 2).attr("y", 46)
-    //     .text(d => d ? `${d3.format(",")(d)} children in the data` : "No data for this neighborhood");
+    svg.selectAll("text.subtitle").data([total]).join("text")
+        .attr("class", "subtitle")
+        .attr("x", W / 2).attr("y", 46)
+        .text(d => d ? `${d3.format(",")(d)} children in the data` : "No data for this neighborhood");
 
     // race labels and incarceration rate
     svg.selectAll("text.group-label").data(present, g => g.race.key).join("text")
