@@ -9,11 +9,11 @@ const cleanName = s => {
     return NAME_FIXES[name] ?? name;
 };
 
-const W = 900, H = 520, R = 5, GAP = 2, COLS = 10, TOP = 80, BOTTOM = 50;
+const W = 900, H = 260, R = 5, GAP = 2, COLS = 10, TOP = 80, BOTTOM = 50;
 const STEP = 2 * R + GAP;
 const N_DOTS = 100;
 const PW = W / 2; // width of each neighborhood panel
-const START_COLOR = "#999", YES_COLOR = "#002C8C", NO_COLOR = "#8B0000", NA_COLOR = "#ddd";
+const YES_COLOR = "#002C8C", NO_COLOR = "#8B0000"
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const DURATION_MS = 1200
 
@@ -46,9 +46,8 @@ const GENDERS = [
 ];
 
 const state = {
-    a: "Hyde Park", b: "Englewood",
-    outcome: "jail", race: "black", gender: "pooled",
-    showing: 1,
+    a: "Hyde Park", b: "Woodlawn",
+    outcome: "jail", race: "pooled", gender: "pooled",
 };
 
 function findNeighborhoodRow(data, neighborhood) {
@@ -62,32 +61,27 @@ function findNeighborhoodRow(data, neighborhood) {
 }
 
 function buildDots(panel, row) {
+    if (row == null) return [];   // no data: no dots (the "No data" note still shows)
+
     const dots = d3.range(N_DOTS).map(i => ({
-    id: `${panel.key}-${i}`,
-    i,
-    group: row == null ? "na" : (i < row.dots_per_100 ? "yes" : "no"),
-    // start: a 10 x 10 block near the top of the panel
-    sx: panel.x + PW / 2 + ((i % COLS) - (COLS - 1) / 2) * STEP,
-    sy: TOP + R + Math.floor(i / COLS) * STEP,
+        id: `${panel.key}-${i}`,
+        group: i < row.dots_per_100 ? "yes" : "no",
     }));
 
     for (const s of STACKS) {
         dots.filter(d => d.group === s.key)
-            .reverse()
             .forEach((d, i) => {
-            d.tx = panel.x + s.x + ((i % COLS) - (COLS - 1) / 2) * STEP;
-            d.ty = H - BOTTOM - R - Math.floor(i / COLS) * STEP;
-            d.tcolor = s.color;
+                d.x = panel.x + s.x + ((i % COLS) - (COLS - 1) / 2) * STEP;
+                d.y = H - BOTTOM - R - Math.floor(i / COLS) * STEP;
+                d.color = s.color;
             });
-        }
-        return dots;
+    }
+    return dots;
 }
 
-const moved = d => state.showing && d.group !== "na";
-const dotX = d => moved(d) ? d.tx : d.sx;
-const dotY = d => moved(d) ? d.ty : d.sy;
-const dotColor = d =>
-d.group === "na" ? NA_COLOR : (moved(d) ? d.tcolor : START_COLOR);
+const dotX = d => d.x;
+const dotY = d => d.y;
+const dotColor = d => d.color;
 
 // drawing
 function draw(data) {
@@ -134,12 +128,10 @@ const stackLabels = panels
 svg.selectAll("text.label").data(stackLabels).join("text")
     .attr("class", "label")
     .attr("x", d => d.x).attr("y", H - 24)
-    .attr("opacity", state.showing ? 1 : 0)
     .text(d => d.label);
 svg.selectAll("text.count").data(stackLabels).join("text")
     .attr("class", "count")
     .attr("x", d => d.x).attr("y", H - 8)
-    .attr("opacity", state.showing ? 1 : 0)
     .text(d => `${d.count} of ${N_DOTS}`);
 
 // groups with too few children have no estimate
@@ -161,8 +153,8 @@ d3.csv(DATA_URL, d3.autoType).then(data => {
     const controls = container.append("div").attr("class", "controls");
 
     const CONTROLS = [
-        { key: "a",       text: "Neighborhood A", options: neighborhoodOptions },
-        { key: "b",       text: "Neighborhood B", options: neighborhoodOptions },
+        { key: "a",       text: "Community Area A", options: neighborhoodOptions },
+        { key: "b",       text: "Community Area B", options: neighborhoodOptions },
         { key: "outcome", text: "Outcome",        options: OUTCOMES.map(o => ({ value: o.key, label: o.label })) },
         { key: "race",    text: "Race",           options: RACES },
         { key: "gender",  text: "Gender",         options: GENDERS },
@@ -181,20 +173,6 @@ d3.csv(DATA_URL, d3.autoType).then(data => {
             .text(d => d.label);
         label.select("select").property("value", state[c.key]);
     }
-
-    // Create a separate row for the button
-    const buttonRow = container.append("div")
-        .attr("class", "button-row");
-
-    buttonRow.append("button")
-        .attr("id", "comparison_toggle")
-        .text(state.showing ? "Reset" : "Show outcomes")
-        .on("click", () => {
-            state.showing = !state.showing;
-            d3.select("#comparison_toggle")
-                .text(state.showing ? "Reset" : "Show outcomes");
-            draw(data);
-        });
 
     const svg = container.append("svg")
         .attr("id", "comparison_chart")

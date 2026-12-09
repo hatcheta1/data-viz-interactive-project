@@ -4,7 +4,7 @@ const DATA_URL = "data/opportunity_atlas_outcomes_by_community_area.csv";
 
 const OUTCOME = "jail", GENDER = "pooled";
 
-const W = 900, H = 600, TOP = 110, BOTTOM = 50;
+const W = 900, H = 650, TOP = 110, BOTTOM = 50;
 // dimensions for each race cluster
 const CLUSTER_W = 270, CLUSTER_H = 250;
 // dimensions for incarcerated cluster
@@ -24,7 +24,7 @@ const RACES = [
     { key: "hisp",  label: "Hispanic", x: W * 5 / 6, color: "#002c8c" },
 ];
 
-const state = { neighborhood: "Hyde Park", showing: false };
+const state = { neighborhood: "Woodlawn" };
 
 const NAME_FIXES = { "Mckinley Park": "McKinley Park", "Ohare": "O'Hare" };
 const cleanName = s => {
@@ -78,11 +78,11 @@ function buildDots(present, r) {
     const step = SPACING * r;
     const dots = [];
     for (const g of present) {
-        /* The incarcerated children are the last ones in the cluster, 
+        /* The incarcerated people are the last ones in the cluster, 
         so they leave from the bottom edge. */
         const { cols } = buildGrid(g.n, CLUSTER_W, CLUSTER_H, step);
         d3.range(g.n).forEach(j => dots.push({
-        id: `${g.race.key}-${j}`,
+        id: j >= g.n - g.yes ? `${g.race.key}-yes-${j - (g.n - g.yes)}` : `${g.race.key}-no-${j}`,
         race: g.race,
         group: j >= g.n - g.yes ? "yes" : "no",
         sx: g.race.x + ((j % cols) - (cols - 1) / 2) * step,
@@ -100,8 +100,8 @@ function buildDots(present, r) {
 }
 
 // only incarcerated dots leave their cluster
-const dotX = d => (state.showing && d.group === "yes") ? d.tx : d.sx;
-const dotY = d => (state.showing && d.group === "yes") ? d.ty : d.sy;
+const dotX = d => (d.group === "yes") ? d.tx : d.sx;
+const dotY = d => (d.group === "yes") ? d.ty : d.sy;
 
 
 function draw(data) {
@@ -115,21 +115,24 @@ function draw(data) {
     const circles = svg.select("g.dots").selectAll("circle.dot")
         .data(dots, d => d.id)
         .join(enter => enter.append("circle")
-        .attr("class", "dot")
-        .attr("cx", dotX)
-        .attr("cy", dotY));
-    circles
-        .attr("r", r)
-        .attr("fill", d => d.race.color);
+            .attr("class", "dot")
+            .attr("cx", dotX)
+            .attr("cy", dotY)
+            .attr("r", r)
+            .attr("fill", d => d.race.color));
 
+    // dots slide to their new spot when the neighborhood changes; dots that stay put are left alone
     circles
         .filter(function (d) {
-        return +this.getAttribute("cx") !== dotX(d) || +this.getAttribute("cy") !== dotY(d);
+            return +this.getAttribute("cx") !== dotX(d) || +this.getAttribute("cy") !== dotY(d)
+                || +this.getAttribute("r") !== r;
         })
         .transition()
         .duration(REDUCED_MOTION ? 0 : DURATION_MS)
         .attr("cx", dotX)
-        .attr("cy", dotY);
+        .attr("cy", dotY)
+        .attr("r", r)
+        .attr("fill", d => d.race.color);
 
     // neighborhood labels
     svg.selectAll("text.title").data([state.neighborhood]).join("text")
@@ -139,7 +142,7 @@ function draw(data) {
     svg.selectAll("text.subtitle").data([total]).join("text")
         .attr("class", "subtitle")
         .attr("x", W / 2).attr("y", 46)
-        .text(d => d ? `${d3.format(",")(d)} children in the data` : "No data for this neighborhood");
+        .text(d => d ? `${d3.format(",")(d)} people in the data` : "No data for this neighborhood");
 
     // race labels and incarceration rate
     svg.selectAll("text.group-label").data(present, g => g.race.key).join("text")
@@ -149,9 +152,7 @@ function draw(data) {
     svg.selectAll("text.group-count").data(present, g => g.race.key).join("text")
         .attr("class", "group-count")
         .attr("x", g => g.race.x).attr("y", TOP - 10)
-        .text(g => state.showing
-        ? `${d3.format(".1%")(g.row.value)} incarcerated`
-        : `${d3.format(",")(g.n)} children`);
+        .text(g => `${d3.format(".1%")(g.row.value)} incarcerated`);
 
     // incarcerated group label
     const pile = present.length ? [{ label: "Incarcerated" }] : [];
@@ -162,14 +163,13 @@ function draw(data) {
     svg.selectAll("text.count").data(pile).join("text")
         .attr("class", "count")
         .attr("x", PILE_X).attr("y", H - 8)
-        .attr("opacity", state.showing ? 1 : 0)
-        .text(() => `${d3.format(",")(nYes)} of ${d3.format(",")(total)} children (${d3.format(".1%")(nYes / total)})`);
+        .text(() => `${d3.format(",")(nYes)} of ${d3.format(",")(total)} people (${d3.format(".1%")(nYes / total)})`);
 
-    // groups with too few children have no estimate
+    // groups with too few people have no estimate
     const missing = all.filter(g => !g.row).map(g => g.race.label);
     d3.select("#missing").text(
         present.length && missing.length
-        ? `Not shown (too few children in the data): ${missing.join(", ")}.`
+        ? `Not shown (too few people in the data): ${missing.join(", ")}.`
         : "");
 }
 
@@ -187,23 +187,12 @@ d3.csv(DATA_URL, d3.autoType).then(data => {
         .attr("id", "select-neighborhood")
         .on("change", e => {
             state.neighborhood = e.target.value;
-            state.showing = false;
-            d3.select("#single_toggle").text("Show outcomes");
             draw(data);
         })
         .selectAll("option").data(neighborhoods).join("option")
         .attr("value", d => d)
         .text(d => d);
     label.select("select").property("value", state.neighborhood);
-
-    controls.append("button")
-        .attr("id", "single_toggle")
-        .text("Show outcomes")
-        .on("click", () => {
-            state.showing = !state.showing;
-            d3.select("#single_toggle").text(state.showing ? "Reset" : "Show outcomes");
-            draw(data);
-        });
 
     const svg = container.append("svg")
         .attr("id", "single_chart")

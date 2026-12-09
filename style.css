@@ -2,7 +2,7 @@
   --page-width: 960px;
   --section-pad: 24px;
   --radius: 14px;
-  --accent: #8b0000;   /* header color; override per section below */
+  --accent: #8b0000;
   --ink: #1f2d3a;
 }
 
@@ -15,50 +15,58 @@ body {
   box-sizing: border-box;
 }
 
-/* h1 {
-    margin: -24px -16px 20px;
-    padding: 14px;
-    background-color: #999;
-    color: var(--ink);
-    width: 100%;
-    box-sizing: border-box;
-} */
+.heading {
+    margin-top: -24px;
+    margin-bottom: 20px;
+    padding-top: 20px;
+    text-align: center;
 
-h1 {
-    position: relative;
-    isolation: isolate;
-
-    /* Pull heading to the top and remove body side padding */
-    margin: calc(-1 * var(--section-pad)) calc(-1 * var(--section-pad)) 20px;
-
-    /* Keep text on one line */
-    white-space: nowrap;
-
-    padding: 14px var(--section-pad);
-    background: transparent;
-    color: var(--ink);
+    /* gray background that spans the whole window */
+    background: #999;
+    box-shadow: 0 0 0 100vmax #999;
+    clip-path: inset(0 -100vmax);
 }
 
-h1::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
+.heading > div {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4%;
+    width: 50%;
+    margin: 0 auto;
+}
 
-    /* Extend background across the entire viewport */
-    top: calc(-1 * var(--section-pad));
-    bottom: 0;
-    left: 50%;
-    width: 100vw;
-    transform: translateX(-50%);
+.heading img {
+    width: 15%;
+    height: auto;
+}
 
+h1 {
+    margin: 0;
+    padding: 14px var(--section-pad);
+    font-size: clamp(1.4rem, 4.5vw, 2.2rem);
+    line-height: 1.2;
+    overflow-wrap: break-word;
+    color: black;
+}
+
+strong:not(p strong) {
+    display: block;
+    padding: 12px 20px;
     background: #999;
+    color: black;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+p strong{
+    font-size: 15px;
 }
 
 /* ---- sections: rounded card with a full-bleed colored header ---- */
 section {
   box-sizing: border-box;
   width: 100%;                    /* every section is the same width */
-  margin: 28px 10px;
+  margin: 28px 0;
   padding: 0 var(--section-pad) var(--section-pad);
   overflow: hidden;               /* clips the header to the rounded corners */
   background: #fff;

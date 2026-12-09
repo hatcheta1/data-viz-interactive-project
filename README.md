@@ -4,15 +4,15 @@ Ashanti Hatchett
 
 ## Description
 
-{REQUIRED: an embedded screenshot of your final project}
-
 In this project, you can compare the outcomes of people who grow up in the 77 Chicago community areas. Then, you can see the racial breakdown of the incarceration outcome for a community area, and compare that to various statistics about the use of discipline at schools in that community area.
 
 The goal of this project is to see how the use of discipline at schools in a neighborhood might contribute to the prevalence of incarceration for those who grew up in that neighborhood. Another goal is to compare the "carcerality", or use of discipline, of schools in different Chicago community areas.
 
-## Data Sources
+[You can view the live project here.](https://hatcheta1.github.io/data-viz-interactive-project/)
 
-Reminder: Your final PDF/HTML also **must** contain citations for your data.
+![Screenshot of webpage, including a visualization that compares rates of incaceration in Hyde Park and Woodlawn](images/final_screenshot.png)
+
+## Data Sources
 
 #### Outcomes Data
 

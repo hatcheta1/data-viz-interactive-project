@@ -9,7 +9,7 @@ CRDC_DATA_DIR = Path("data/crdc")
 CPS = "City of Chicago SD 299"
 
 def extract_illinois_data_from_all_outcomes_data():
-    """..."""
+    """Extract the Illinois data from Opportunity Atlas outcomes data file"""
     # full CSV is too large to import into project
     data_source_path = Path("/mnt/c/Users/ahatc/Downloads/tract_outcomes_early.csv")
     data_destination_path = Path("data/illinois_tract_outcomes.csv")
@@ -27,7 +27,7 @@ def extract_illinois_data_from_all_outcomes_data():
         first_chunk = False
 
 def extract_cook_county_data_from_covariates_data():
-    """..."""
+    """Extract the Cook County data from Opportunity Atlas tract covariates data"""
     covartiates_csv = Path("data/all_tract_covariates.csv")
     covariates_df = pd.read_csv(covartiates_csv)
 
@@ -36,7 +36,7 @@ def extract_cook_county_data_from_covariates_data():
     cook_county_data.to_csv("data/cook_county_tract_covariates", index=False)
 
 def extract_cps_data_from_crdc_data(file_name):
-    """..."""
+    """Extract CPS data from Civil Rights Data Collection data"""
     df = pd.read_csv(CRDC_DATA_DIR / file_name, low_memory=False)
     df = df[df["LEA_NAME"] == CPS]
 

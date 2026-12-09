@@ -67,7 +67,7 @@ const PANELS = [
 
 const STATS = [{ key: "mean", label: "Mean" }, { key: "median", label: "Median" }];
 
-const state = { neighborhood: "Hyde Park", stat: "mean", x: null, y: null };
+const state = { neighborhood: "Woodlawn", stat: "mean", x: null, y: null };
 
 // ---- helpers ----------------------------------------------------------------
 const valueOf = (row, key, stat) => {
@@ -193,9 +193,9 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
         .attr("id", "carceral_note")
         .attr("class", "note")
         .text(
-            "The carceral index indicates how schools in this community area " +
+            "The disciplinary index indicates how schools in this community area " +
             "compare with schools across Chicago. A value of X means that " +
-            "the neighborhood's schools have, on average, higher carceral index than " +
+            "the neighborhood's schools have, on average, a higher disciplinary index than " +
             "approximately X% of schools in Chicago."
         );
 
@@ -349,8 +349,8 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
         // Update explanatory note
         container.select("#carceral_note")
             .text(
-                `A carceral index of ${value.toFixed(2)} means that schools in ` +
-                `${state.neighborhood} have a higher carceral index than ` +
+                `A disciplinary index of ${value.toFixed(2)} means that schools in ` +
+                `${state.neighborhood} have a higher disciplinary index than ` +
                 `approximately ${value.toFixed(2)}% of schools in Chicago.`
             );
     }

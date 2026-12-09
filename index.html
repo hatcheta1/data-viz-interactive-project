@@ -6,17 +6,36 @@
     <link href="style.css" rel="stylesheet" />
   </head>
   <body>
-    <h1>Visualizing the School-to-Prison Pipeline in Chicago Neighborhoods</h1>
+    <div class="heading">
+        <div>
+            <img src="images/school.png" alt="school icon">
+            <img src="images/right-arrow.png" alt="right arrow">
+            <img src="images/prison-cell.png" alt="prison cell icons">
+        </div>
+        <h1>Visualizing the School-to-Prison Pipeline in Chicago Neighborhoods</h1>
+    </div>
+    <h2>What is the school-to-prison pipeline?</h2>
     <p>
       The school-to-prison pipeline refers to the practices that push children
       out of the classroom and into the criminal justice system, prioritizing
       incarceration over education. These practices impact the most at-risk children,
       exposing them to adverse outcomes rather than providing resources to address
-      the root causes of behavioral occurences. For example, Many under-resourced 
+      the root causes of behavioral occurences. For example, many under-resourced 
       schools turn to police to maintain discipline, rather than school staff. 
       As a result, in schools with a resource officer, children are most likely 
       to be subject to school-based arrests.
     </p>
+    <p>
+        In some jurisdictions, students who have been suspended or expelled are 
+        sent to alternative schools -- Chicago being one of them. These schools
+        may not provide the same standard of education as other schools, 
+        leaving students unprepared -- and often funneling them through the justice
+        system. Cook County Deparment of Corrections (CCDOC) is one of the 
+        largest pre-detention facilities in the US. The CCDOC admits about 
+        100,000 detainees annually. Do some of these people being experiencing
+        carcerality in Chicago Public Schools?
+    </p>
+    <h2>Where does this data come from?</h2>
     <p>
        This interactive visualization allows you to explore outcomes in Chicago's 
        77 community areas, with an emphasis on incarceration. The outcomes data 
@@ -28,15 +47,27 @@
     <p>
         The school data comes from the Chicago Data Portal and the Civil Rights
         Data Collection from the U.S. Department of Education. It is the most 
-        recent published data, from the 2023-2024 school year.
+        recent published data, from the 2023-2024 school year, so it may not
+        reflect school cahracteristics from the time that the people in the 
+        outcomes data were in school.
     </p>
+    <strong>
+        Start by comparing outcomes across Chicago's community areas. Then,
+        explore the racial breakdown of incarceration for the people who grew
+        up in a specific neighborhood. Explore the characteristics of schools
+        in that neighborhood compared to the city-wide averages.
+    </strong>
 
     <section>
       <h2>Compare outcomes in Chicago neighborhoods</h2>
       <p>
-        <strong>Choose the neighborhooods, outcome, and demographics you want to compare.
-        Then, click "Show outcomes" to see how your chosen neighborhoods compare.
-        Click "Reset" to restart the visualization.</strong>
+        <strong>Use the drop-down menus to choose the community areas, outcome, 
+            and demographics that you want to compare. Each community area has 100
+            dots, so you can compare the rates of each outcome.</strong>
+      </p>
+      <p>
+        Woodlawn is just south of Hyde Park, they even share a border. Why is the 
+        incarceration rate in Woodlawn more than 3x that of Hyde Park?
       </p>
       <div class="svg-output" id="neighborhood_comparison"></div>
       <script type="module" src="src/neighborhood_comparison.js"></script>
@@ -47,23 +78,81 @@
     </section>
 
     <section>
-      <h2>View the racial breakdown of incarceration in a specific neighborhood</h2>
+      <h2>View the racial breakdown of incarceration in a specific community area</h2>
       <p>
-        <strong>Choose a neighborhood, then click "Show outcomes" to see how 
-            many of the children there go on to be incarcerated in adulthood.</strong>
+        <strong>Use the drop-down menu to choose a community area, and see how 
+            many of the children there go on to be incarcerated in adulthood. Each 
+            dot represents one child that grew up in the chosen
+            community area.</strong>
       </p>
       <div class="svg-output" id="single_neighborhood"></div>
       <script type="module" src="src/single_neighborhood.js"></script>
       <p class="caption" id="missing"></p>
       <p class="caption">
-        Incarceration data is a snapshot of the people who were incarcerated on April 1, 2010
+        Incarceration data is a snapshot of the people who were incarcerated on April 1, 2010. People in the data grew
+        up in this neighborhood, so they may not have lived there at the time of incarceration.
       </p>
     </section>
 
     <section>
       <h2>School Carcerality</h2>
+      <p>
+        <strong>Carcerality is "the idea, presence, or condition of imprisonment" Here,
+            it refers to the rates of discipline use in schools, which may evoke the idea
+            of imprisonment.</strong>
+      </p>
+      <p>
+        <strong>
+            You can compare various characteristics of the community
+            area's schools to the Chicago statistics, by mean or median. You can 
+            change the neighborhood shown by using the drop-down menu in the 
+            previous section, or by choosing a point on the scatterplot below.
+        </strong>
+      </p>
+      <p>Woodlawn has the highest disciplinary index of the Chicago community areas.
+        What characteristics about the schools in Woodlawn suggest why that might be?
+      </p>
       <div class="svg-output" id="single_schools"></div>
       <script type="module" src="src/single_neighborhood_schools.js"></script>
     </section>
+
+    <section>
+        <h2>Sources</h2>
+        <h3>Data Sources</h3>
+        <div>
+            <a href="https://cdn.www.census.gov/programs-surveys/ces/data/public-use-data/opportunity-atlas-data-tables.html">
+            Opportunity Atlas Neighborhood Mobility Outcomes
+            </a>: Outcomes data
+        </div>
+        
+        <div>
+             <a href="https://data.cityofchicago.org/Education/Chicago-Public-Schools-School-Progress-Reports-SY2/twrw-chuq/about_data">
+            Chicago Public Schools Progress Reports
+            </a>: School data on attendance, graduate, droupouts, and college
+        </div>
+        <div>
+           <a href="https://civilrightsdata.ed.gov/data">
+            Civil Rights Data Collection
+            </a>: Disciplinary data
+        </div>
+
+        <h3>Other Sources</h3>
+        <div>
+            <a href="https://www.aclu.org/documents/what-school-prison-pipeline">
+                What Is The School-to-Prison Pipeline?
+            </a>
+        </div>
+        <div>
+            <a href="https://www.cookcountyil.gov/service/department-corrections">
+                Cook County Department of Corrections
+            </a>
+        </div>
+    </section>
+
+    <div>
+        <p>
+            Created by Ashanti Hatchett for Data Visualization for Policy Analysis, Autumn 2026
+        </p>
+    </div>
   </body>
 </html>

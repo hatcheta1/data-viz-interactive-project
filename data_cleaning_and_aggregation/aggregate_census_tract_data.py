@@ -31,6 +31,7 @@ COUNT_COLUMNS = ['kid_hisp_male_n', 'kid_hisp_female_n', 'kid_white_male_n',
                  'kid_asian_pooled_n', 'kid_hisp_pooled_n']
 
 def match_tract_to_community_area():
+    """Find what Census tracts and community areas intersect."""
     tracts = gpd.read_file(TRACT_GEOJSON)[[GEOID_COLUMN, TRACT_COLUMN, GEOMETRY]]
     community_areas = gpd.read_file(COMMUNITY_AREA_GEOJSON)[[COMMUNITY_AREA_ID_COLUMN, COMMUNITY_AREA_NAME_COLUMN, GEOMETRY]]
 
@@ -50,9 +51,10 @@ def match_tract_to_community_area():
 
 def weighted_mean(
         community_area_data: pd.DataFrame, 
-        value_columns, 
+        value_columns: list, 
         weight_function):
-    """..."""
+    """Find the weighted mean values in community areas for the outcomes, based 
+    on tract percentages in each community area."""
     weighted_means = {}
 
     for col in value_columns:
@@ -89,15 +91,13 @@ if __name__ == "__main__":
         .reset_index()
     )
 
-    # Find the community area sum of children
-    # count_cols = [c for c in outcomes.columns if c.startswith("kid_") and c.endswith("_n")]
-
     merged_counts = tract_ca_matches.merge(
         outcomes[["tract"] + COUNT_COLUMNS], 
         left_on=TRACT_COLUMN, 
         right_on="tract",
         how="left")
-    
+
+    # Find the community area counts of children
     merged_counts[COUNT_COLUMNS] = merged_counts[COUNT_COLUMNS].mul(merged_counts["fraction_of_tract"], axis=0)
 
     community_area_counts = (
@@ -113,21 +113,4 @@ if __name__ == "__main__":
         on=[COMMUNITY_AREA_ID_COLUMN, COMMUNITY_AREA_NAME_COLUMN]
     )
 
-    # TODO: Add the number of tracts in the community area for context
-    # n_tracts = merged.groupby(COMMUNITY_AREA_ID_COLUMN).TRACT_COLUMN.nunique().rename("n_tracts")
-    # community_area_outcomes = community_area_outcomes.merge(n_tracts, on=COMMUNITY_AREA_ID_COLUMN)
     community_area_outcomes_and_counts.to_csv(DATA_DIR / "opportunity_atlas_outcomes_by_community_area.csv", index=False)
-
-    # # 4. Covariates: summary stats only (no neighborhood-level output needed)
-    # # Restrict to tracts inside Chicago via the crosswalk so the stats describe the city.
-    # chi_cov = cov.merge(crosswalk[["GEOID", "frac_of_tract"]].groupby("GEOID").sum().reset_index(),
-    #                     on="GEOID", how="inner")
-
-    # cov_cols = ["med_hhinc2016", "poor_share2010", "share_black2010", "frac_coll_plus2010"]  # pick yours
-    # print(chi_cov[cov_cols].describe())
-
-    # # This file has no population count, so these are tract-level (unweighted) statistics.
-    # # To weight by population, approximate it: popdensity2010 * tract area (use tracts.tract_area).
-    # chi_cov = chi_cov.merge(tracts[["GEOID", "tract_area"]], on="GEOID")
-    # chi_cov["pop_est"] = chi_cov["popdensity2010"] * chi_cov["tract_area"] * chi_cov["frac_of_tract"]
-    # # (convert tract_area to the same units as popdensity before trusting pop_est)
