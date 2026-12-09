@@ -22,8 +22,8 @@ body {
     text-align: center;
 
     /* gray background that spans the whole window */
-    background: #999;
-    box-shadow: 0 0 0 100vmax #999;
+    background: #d3d3d3;
+    box-shadow: 0 0 0 100vmax #d3d3d3;
     clip-path: inset(0 -100vmax);
 }
 
@@ -53,13 +53,18 @@ h1 {
 strong:not(p strong) {
     display: block;
     padding: 12px 20px;
-    background: #999;
+    background: #d3d3d3;
     color: black;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 p strong{
     font-size: 15px;
+}
+
+.preset-question {
+    background-color: #d3d3d3;
+    padding: 3px;
 }
 
 /* ---- sections: rounded card with a full-bleed colored header ---- */
