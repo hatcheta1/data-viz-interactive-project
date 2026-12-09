@@ -96,6 +96,14 @@ section > :is(h1, h2, header):first-child {
     text-align: center;
 }
 
+.school-scatter-title {
+    text-align: center;
+}
+
+a {
+    color: #002C8C;
+}
+
 /* ---- make charts fill the section ---- */
 section svg {
   display: block;
@@ -118,6 +126,11 @@ text.note { fill: #666; font-style: italic; }
 text.group-label { font-weight: 600; }
 text.group-count { fill: #666; }
 line.divider { stroke: #ddd; stroke-width: 1; }
+
+#scatter_note {
+    font-weight: bold;
+    font-size: 15px;
+}
 
 /* school section: its labels are left-aligned unless the JS sets otherwise */
 #single_schools text { text-anchor: start; }

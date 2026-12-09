@@ -275,7 +275,15 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
     barSvg.append("g").attr("class", "rows");
 
     // scatterplot
-    container.append("h3").attr("class", "school-scatter-title").text("How community areas compare");
+    container.append("h2").attr("class", "school-scatter-title").text("How community areas compare in school characteristics");
+    container.append("p")
+        .attr("id", "scatter_note")
+        .text(
+            "Use the drop-down menus to choose the variables that you " +
+            "want to compare across community areas. Dot size correlates " +
+            "to the number of schools from a community area that appear in the data: " +
+            "community areas with more schools have a larger dot."
+        );
     const scControls = container.append("div").attr("class", "controls");
     const axisSelect = (labelText, id, which) => {
         const l = scControls.append("label").text(labelText);

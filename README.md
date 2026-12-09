@@ -16,7 +16,7 @@ The goal of this project is to see how the use of discipline at schools in a nei
 
 #### Outcomes Data
 
-The data for outcomes comes from [Opportunity Atlas](https://cdn.www.census.gov/programs-surveys/ces/data/public-use-data/opportunity-atlas-data-tables.html). It is the data table titled "All Outcomes by Census Tract Race, Gender and Parental Income Percentile". This data was then aggregated to the Chicago community area level, using the following data from the Chicago Data Portal: [2010 Census Tract Boundaries](https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Census-Tracts-2010-Map/5jrd-6zik) and [Community Areas Boundaries](https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas-Map/cauq-8yn6).
+The data for outcomes comes from [Opportunity Atlas](https://cdn.www.census.gov/programs-surveys/ces/data/public-use-data/opportunity-atlas-data-tables.html). It is the data table titled "All Outcomes by Census Tract Race, Gender and Parental Income Percentile". This data was then aggregated to the Chicago community area level, using the following data from the Chicago Data Portal: [2010 Census Tract Boundaries](https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Census-Tracts-2010-Map/5jrd-6zik) (since the Opportunity Atlas data is from the 2010s) and [Community Areas Boundaries](https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas-Map/cauq-8yn6). The aggregation script is inspired by a similar process done by the City of Chicago to aggregate Census tract-level data to the ward level, [which can be found here](https://github.com/Chicago/5-Year-ACS-Survey-Data/tree/main).
 
 All of this raw data is quite large (Opportunity Atlas data includes every Census tract in the US; boundaries data is in GeoJSON), so it is not included in the repository. However, the Opportunity Atlas data aggregated to the community area level can be found in the repository (`data/opportunity_atlas_outcomes_by_community_area.csv`), and the raw data can be downloaded at the above link.
 
@@ -42,8 +42,10 @@ All files were renamed using snake case (ex. Corporal Punishment -> corporal_pub
 
 ## Running the Project Locally
 
+### Install Dependencies
 Install dependencies with `uv sync`.
 
+### Prepare data
 Once all raw data is downloaded using the links from the [Data Sources](#data-sources) section, you can run the scripts to clean and aggregate the data.
 
 1. Extract Chicago and Illinois data from the Opportunity Atlas and Civil Rights Data Collection data.
@@ -69,3 +71,5 @@ uv run python data_cleaning_and_aggregation/merge_chicago_school_data.py
 ```bash
 uv run python data_cleaning_and_aggregation/carceral_index.py
 ```
+### Local preview
+Run a local preview of the webpage with `uvx livereload` or `python -m http.server`.
