@@ -96,10 +96,6 @@ section > :is(h1, h2, header):first-child {
     text-align: center;
 }
 
-.school-scatter-title {
-    text-align: center;
-}
-
 a {
     color: #002C8C;
 }

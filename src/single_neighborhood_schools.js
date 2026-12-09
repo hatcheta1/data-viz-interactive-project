@@ -182,11 +182,11 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
 
     container.append("h3")
         .attr("class", "carceral-title")
-        .text("Carceral Index")
+        .text("Disciplinary Index")
 
     container.append("p")
         .attr("class", "carceral-subtitle")
-        .text("Carceral index across schools in this community area");
+        .text("Disciplinary index across schools in this community area");
 
     // Explanatory note
     container.append("p")
@@ -275,8 +275,8 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
     barSvg.append("g").attr("class", "rows");
 
     // scatterplot
-    container.append("h2").attr("class", "school-scatter-title").text("How community areas compare in school characteristics");
-    container.append("p")
+    let scatterContainer = d3.select("#scatterplot")
+    scatterContainer.append("p")
         .attr("id", "scatter_note")
         .text(
             "Use the drop-down menus to choose the variables that you " +
@@ -284,7 +284,7 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
             "to the number of schools from a community area that appear in the data: " +
             "community areas with more schools have a larger dot."
         );
-    const scControls = container.append("div").attr("class", "controls");
+    const scControls = scatterContainer.append("div").attr("class", "controls");
     const axisSelect = (labelText, id, which) => {
         const l = scControls.append("label").text(labelText);
         l.append("select").attr("id", id)
@@ -296,7 +296,7 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
     axisSelect("X axis ", "select-school-x", "x");
     axisSelect("Y axis ", "select-school-y", "y");
 
-    const scSvg = container.append("svg")
+    const scSvg = scatterContainer.append("svg")
         .attr("id", "school_scatter").attr("role", "img")
         .attr("aria-label", "Scatterplot of school indicators across Chicago community areas")
         .attr("width", W).attr("height", SC.H)
@@ -307,7 +307,7 @@ Promise.all([d3.csv(AREA_URL, d3.autoType), d3.csv(CITY_URL, d3.autoType), d3.cs
     scSvg.append("g").attr("class", "points");
     scSvg.append("g").attr("class", "point-labels");
 
-    container.append("p").attr("id", "school_note").attr("class", "note").text(
+    scatterContainer.append("p").attr("id", "school_note").attr("class", "note").text(
         "Each value summarizes the schools in the community area (CPS progress reports and 2023-24 CRDC data, " +
         "linked by school name, so a few schools may be missing). Chicago-wide values use all schools in the data. " +
         "Counts are students or incidents per school; graduation measures cover high schools only.");
